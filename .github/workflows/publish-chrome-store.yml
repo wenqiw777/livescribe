@@ -36,13 +36,17 @@ jobs:
           archive=$(./scripts/package-store.sh)
           echo "archive=$archive" >> "$GITHUB_OUTPUT"
 
+      # Sign a JWT with the service-account key and exchange it for a token.
+      # Impersonation via the IAM Credentials API needs an extra IAM role and
+      # failed with "iam.serviceAccounts.getAccessToken denied".
       - id: auth
-        name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
-        with:
-          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+        name: Get Chrome Web Store access token
+        env:
+          CWS_SERVICE_ACCOUNT_JSON: ${{ secrets.CWS_SERVICE_ACCOUNT_JSON }}
+        run: |
+          token=$(node scripts/cws-access-token.js)
+          echo "::add-mask::$token"
+          echo "access_token=$token" >> "$GITHUB_OUTPUT"
 
       - name: Upload and submit for review
         env:

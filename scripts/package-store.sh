@@ -16,5 +16,5 @@ cp -R "$repo_dir/src/." "$stage_dir/src/"
 
 rm -f "$archive"
 (cd "$stage_dir" && zip -qr "$archive" .)
-unzip -tq "$archive"
+unzip -tq "$archive" >&2   # integrity check; stdout carries only the path
 printf '%s\n' "$archive"

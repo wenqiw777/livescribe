@@ -15,9 +15,17 @@ if [ ! -f "$zip_path" ]; then
   exit 1
 fi
 
+# Callers capture the response with x=$(request ...). Under set -e a failed
+# request exits before they print anything, so print the API's error body to
+# stderr here; otherwise a rejection shows only "curl: (22) ... error: 400".
 request() {
-  curl --fail-with-body --silent --show-error \
-    -H "Authorization: Bearer $CWS_ACCESS_TOKEN" "$@"
+  response=$(curl --fail-with-body --silent --show-error \
+    -H "Authorization: Bearer $CWS_ACCESS_TOKEN" "$@") || {
+    status=$?
+    printf 'Chrome Web Store API error: %s\n' "$response" >&2
+    return "$status"
+  }
+  printf '%s\n' "$response"
 }
 
 upload_response=$(request -X POST \
